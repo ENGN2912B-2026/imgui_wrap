@@ -2,6 +2,7 @@
 //
 #pragma once
 
+#include <gui2/Runtime.hpp>
 #include <gui2/Image.hpp>
 
 #include <gl/FrameBuffer.hpp>
