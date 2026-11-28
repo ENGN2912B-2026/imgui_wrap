@@ -91,7 +91,7 @@ namespace gui2
   {
     // The weight of the item, which determines how much of the available space
     // the item will take relative to other stretchable items in the same layout.
-    size_t weight;
+    float weight;
     // The content of the item, which is a Widget that will be displayed within
     // the stretchable area.
     Widget content;
@@ -99,7 +99,7 @@ namespace gui2
     // \brief Constructs a Stretch item with the given weight and content.
     // \param[in] _weight   The weight of the item.
     // \param[in] _content  The content of the item.
-    Stretch(size_t _weight, Widget _content = {})
+    Stretch(float _weight, Widget _content = {})
       : weight{std::move(_weight)}
       , content{std::move(_content)}
     { }
@@ -359,19 +359,39 @@ namespace gui2
       // size = space * (numChildren - 1) + childSize * totalWeight
       // childSize = (size - space * (numChildren - 1)) / totalWeight
 
-      constexpr int kFixed{ 0x0 }, kWeight{ 0x1 };
       std::vector<int> itemValues(items_.size());
 
+      constexpr int kFixed{ 0x0 }, kWeight{ 0x1 };
+      constexpr int kBitShift{ 10 };
       int totalWeight{ 0 }, fixedSize{ 0 }, nonZeroItems{ 0 };
       size_t lastWeightedIndex{ 0 };
+
+      auto setFixedSize = [&](size_t index, int size)
+      {
+        size = std::max(0, size);
+        itemValues[index] = kFixed | (size << 1);
+        fixedSize += size;
+        nonZeroItems += (size > 0 ? 1 : 0);
+      };
+
+      auto setStretchSize = [&](size_t index, float weight)
+      {
+        // Convert the weight to an integer value with a fixed-point
+        // representation to avoid floating-point arithmetic but allow
+        // fractional weights.
+        const int intWeight{
+          static_cast<int>(std::max(0.0f, weight) * (1 << kBitShift) + 0.5f) };
+        itemValues[index] = kWeight | (intWeight << 1);
+        totalWeight += intWeight;
+        lastWeightedIndex = index;
+        nonZeroItems += (intWeight > 0 ? 1 : 0);
+      };
+
       for (size_t i = 0; i < items_.size(); ++i)
       {
         if (const auto* fixed = items_[i].template resolveAs<Fixed>())
         { // Item has a fixed size, add it to the total fixed size.
-          const int size{ static_cast<int>(fixed->size) };
-          itemValues[i] = kFixed | (size << 1);
-          fixedSize += size;
-          nonZeroItems += (size > 0 ? 1 : 0);
+          setFixedSize(i, static_cast<int>(fixed->size));
           continue;
         }
 
@@ -382,10 +402,7 @@ namespace gui2
           layout.id = tight->id;
           if (auto rect = rt.getSizedRect(layout.id); rect.hasSize())
           { // If the tight-sized item has a valid size, we use it as a fixed size.
-            const int size{ O == Orientation::Vertical ? rect.size.y : rect.size.x };
-            itemValues[i] = kFixed | (size << 1);
-            fixedSize += size;
-            nonZeroItems += (size > 0 ? 1 : 0);
+            setFixedSize(i, O == Orientation::Vertical ? rect.size.y : rect.size.x);
             continue;
           }
           // otherwise we continue to treat it as a stretch item with weight 1
@@ -395,11 +412,7 @@ namespace gui2
         // the total weight. Weight is 1 by default if the item is not a Stretch.
         {
           const auto* stretch = items_[i].template resolveAs<Stretch>();
-          const int weight{ stretch ? static_cast<int>(stretch->weight) : 1 };
-          itemValues[i] = kWeight | (weight << 1);
-          totalWeight += weight;
-          lastWeightedIndex = i;
-          nonZeroItems += (weight > 0 ? 1 : 0);
+          setStretchSize(i, stretch ? stretch->weight : 1.0f);
         }
 
       } // for (size_t i = 0; i < items_.size(); ++i)
@@ -420,23 +433,29 @@ namespace gui2
         spacing = itemSpacing.x;
       });
 
-      const int adjustSize{ availableSize - fixedSize };
-      const int itemSize{ std::max(0,
-        (adjustSize - (nonZeroItems - 1) * spacing) / totalWeight) };
-      const int leftOverSize{ adjustSize
-        - (nonZeroItems - 1) * spacing - totalWeight * itemSize };
+      // adjustSize: total available for weighted items after subtracting fixed
+      //             sizes and spacing
+      const int adjustSize{ std::max(0,
+        (availableSize - fixedSize) - (nonZeroItems - 1) * spacing) };
+      // sizeUnit: size assigned to each unit of weight
+      const float sizeUnit{ static_cast<float>(adjustSize) / totalWeight };
 
       // Compute the item rectangles based on their types
-      int pos{ 0 };
+      int pos{ 0 }, leftOverAdjustSize{ adjustSize };
       for (size_t i = 0; i < items_.size(); ++i)
       {
         int size = (itemValues[i] >> 1);
         if (itemValues[i] & kWeight)
         { // Item is a stretch item, set its rectangle based on its weight.
-          size *= itemSize;
           if (i == lastWeightedIndex)
-          { // Add any leftover size to the last weighted item.
-            size += leftOverSize;
+          { // Use all remaining space for the last weighted item
+            size = leftOverAdjustSize;
+          }
+          else
+          { // Use the sizeUnit to compute the size of the item based on its
+            // weight, and update the leftOverAdjustSize accordingly.
+            size = static_cast<int>(sizeUnit * size);
+            leftOverAdjustSize -= size;
           }
         }
         IfVertical<O>([&]{

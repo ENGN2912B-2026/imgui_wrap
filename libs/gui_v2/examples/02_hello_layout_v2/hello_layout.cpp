@@ -59,8 +59,15 @@ int main(int argc, char** argv)
       }
     };
 
+    // Test that we can use fractional weights for stretch items
+    HBox statusBar{
+      Stretch{0.4f, Button{ "Status Left", {}, Vec4f{1.f, 0.0f, 0.0f, 1.f} }},
+      Stretch{1.0f, Button{ "Status Center", {}, Vec4f{0.0f, 1.0f, 0.0f, 1.f} }},
+      Stretch{0.6f, Button{ "Status Right", {}, Vec4f{0.0f, 0.0f, 1.0f, 1.f} }},
+    };
+
     // Test that we can construct a layout with a vector of items
-    std::vector<Widget> items{ "Bottom Panel", "Item 1", "Item 2" };
+    std::vector<Widget> items{ "Bottom Panel", "Item 1", "Item 2", std::move(statusBar) };
     VStack vboxWithVector{ std::move(items) };
 
     window.setContent(
