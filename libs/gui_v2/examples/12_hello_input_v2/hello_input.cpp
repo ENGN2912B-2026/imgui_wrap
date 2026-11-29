@@ -31,17 +31,15 @@ int main(int argc, char** argv)
     gui2::IntSlider{
       &intValue, 0, 100,
       [&] { std::println("IntSlider: {}", intValue); },
-      "%d"
+
     },
     gui2::FloatSlider{
-      &floatValue, 0.0f, 1.0f,
-      [&] { std::println("FloatSlider: {:.3f}", floatValue); },
-      "%.3f"
+      &floatValue, 0.0f, 1.0f, "%.1f",
+      [&] { std::println("FloatSlider: {:.3f}", floatValue); }
     },
     gui2::DoubleSlider{
-      &doubleValue, 0.0, 10.0,
-      [&] { std::println("DoubleSlider: {:.6f}", doubleValue); },
-      "%.6f"
+      &doubleValue, 0.0, 10.0, "%.3lf",
+      [&] { std::println("DoubleSlider: {:.3f}", doubleValue); },
     },
     "",
     "Input boxes",
@@ -59,7 +57,7 @@ int main(int argc, char** argv)
     },
     gui2::DoubleBox{
       &doubleBoxValue, 0.25, 1.0,
-      "%.3f", [&] { std::println("DoubleBox: {:.3f}", doubleBoxValue); }
+      "%.3lf", [&] { std::println("DoubleBox: {:.3f}", doubleBoxValue); }
     },
   });
 

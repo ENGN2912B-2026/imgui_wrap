@@ -41,15 +41,36 @@ namespace gui2
     //! \param[in] onEditFinished The callback to invoke when the user finishes
     //!                           editing the value. It is called only if the
     //!                           value has changed.
-    //! \param[in] format The format string used to display the value.
     //! \throw std::invalid_argument if value is nullptr.
-    template<Identifier I>
-    Slider(I&& id,
+    template<Identifier Id>
+    Slider(Id&& id,
            T* value,
            T min,
            T max,
-           std::function<void()> onEditFinished = {},
-           std::string format = {});
+           std::function<void()> onEditFinished = {});
+
+    //! \brief Constructs a formatted Slider with the given identifier and
+    //!        value.
+    //! \param[in] id The identifier of the Slider. It must be unique within
+    //!               the application.
+    //! \param[in] value A pointer to the value edited by the Slider. The
+    //!                  Slider does not take ownership of the value, and the
+    //!                  caller must ensure it remains valid while the widget
+    //!                  is used.
+    //! \param[in] min The minimum value of the Slider.
+    //! \param[in] max The maximum value of the Slider.
+    //! \param[in] format The format string used to display the value.
+    //! \param[in] onEditFinished The callback to invoke when the user finishes
+    //!                           editing the value. It is called only if the
+    //!                           value has changed.
+    //! \throw std::invalid_argument if value is nullptr.
+    template<Identifier Id>
+    Slider(Id&& id,
+           T* value,
+           T min,
+           T max,
+           std::string format,
+           std::function<void()> onEditFinished = {});
 
     //! \brief Constructs a Slider with an identifier generated from its
     //!        source location and a pointer to the value it edits.
@@ -62,14 +83,33 @@ namespace gui2
     //! \param[in] onEditFinished The callback to invoke when the user finishes
     //!                           editing the value. It is called only if the
     //!                           value has changed.
-    //! \param[in] format The format string used to display the value.
     //! \param[in] location The source location where the Slider is constructed.
     //! \throw std::invalid_argument if value is nullptr.
     Slider(T* value,
            T min,
            T max,
            std::function<void()> onEditFinished = {},
-           std::string format = {},
+           std::source_location location = std::source_location::current());
+
+    //! \brief Constructs a formatted Slider with an identifier generated from
+    //!        its source location and a pointer to the value it edits.
+    //! \param[in] value A pointer to the value edited by the Slider. The
+    //!                  Slider does not take ownership of the value, and the
+    //!                  caller must ensure it remains valid while the widget
+    //!                  is used.
+    //! \param[in] min The minimum value of the Slider.
+    //! \param[in] max The maximum value of the Slider.
+    //! \param[in] format The format string used to display the value.
+    //! \param[in] onEditFinished The callback to invoke when the user finishes
+    //!                           editing the value. It is called only if the
+    //!                           value has changed.
+    //! \param[in] location The source location where the Slider is constructed.
+    //! \throw std::invalid_argument if value is nullptr.
+    Slider(T* value,
+           T min,
+           T max,
+           std::string format,
+           std::function<void()> onEditFinished = {},
            std::source_location location = std::source_location::current());
 
     //! \brief Returns the identifier of the Slider.
@@ -131,13 +171,25 @@ namespace gui2
 namespace gui2
 {
   template<typename T>
-  template<Identifier I>
-  Slider<T>::Slider(I&& id,
+  template<Identifier Id>
+  Slider<T>::Slider(Id&& id,
                     T* value,
                     T min,
                     T max,
-                    std::function<void()> onEditFinished,
-                    std::string format)
+                    std::function<void()> onEditFinished)
+    : Slider<T>{std::forward<Id>(id), value, min, max, std::string{},
+                std::move(onEditFinished)}
+  {
+  }
+
+  template<typename T>
+  template<Identifier Id>
+  Slider<T>::Slider(Id&& id,
+                    T* value,
+                    T min,
+                    T max,
+                    std::string format,
+                    std::function<void()> onEditFinished)
     : id_{id.getValueStr()}
     , value_{value}
     , min_{min}
@@ -150,7 +202,7 @@ namespace gui2
       throw std::invalid_argument{"Slider value pointer cannot be nullptr"};
     }
 
-    if constexpr (IdentifierWithName<std::remove_cvref_t<I>>)
+    if constexpr (IdentifierWithName<std::remove_cvref_t<Id>>)
     {
       name_ = id.getName();
     }
@@ -162,7 +214,19 @@ namespace gui2
     T min,
     T max,
     std::function<void()> onEditFinished,
+    std::source_location location)
+    : Slider<T>{value, min, max, std::string{}, std::move(onEditFinished),
+                std::move(location)}
+  {
+  }
+
+  template<typename T>
+  inline Slider<T>::Slider(
+    T* value,
+    T min,
+    T max,
     std::string format,
+    std::function<void()> onEditFinished,
     std::source_location location)
     : value_{value}
     , min_{min}
