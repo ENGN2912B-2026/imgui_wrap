@@ -20,8 +20,8 @@ namespace gui2
     //! \param[in] id     The identifier of the panel. It must be unique within
     //!                   the application.
     //! \param[in] widget The content of the panel, which is a Widget.
-    template<Identifier T>
-    Panel(T&& id, Widget widget = {});
+    template<Identifier Id>
+    Panel(Id&& id, Widget widget = {});
 
     //! \brief Constructs a Panel with a unique identifier generated from the
     //!        source location where the constructor is called.
@@ -118,12 +118,12 @@ namespace gui2
 // Implementation ------------------------------------------------------------
 namespace gui2
 {
-  template<Identifier T>
-  Panel::Panel(T&& id, Widget widget)
+  template<Identifier Id>
+  Panel::Panel(Id&& id, Widget widget)
     : widget_{std::move(widget)}
     , id_{id.getValueStr()}
   {
-    if constexpr (IdentifierWithName<std::remove_cvref_t<T>>)
+    if constexpr (IdentifierWithName<std::remove_cvref_t<Id>>)
     {
       name_ = id.getName();
     }

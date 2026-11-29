@@ -8,6 +8,9 @@
 
 #include <concepts>
 #include <functional>
+#include <optional>
+#include <stdexcept>
+#include <utility>
 
 namespace gui2
 {
@@ -27,6 +30,8 @@ namespace gui2
       "InputBox supports std::string, int, float, and double values");
 
   public:
+    virtual ~InputBox() = default;
+
     //! \brief Constructs an InputBox with the given identifier and value.
     //! \param[in] id The identifier of the InputBox. It must be unique within
     //!               the application.
@@ -37,8 +42,9 @@ namespace gui2
     //! \param[in] onEditFinished The callback to invoke when the user finishes
     //!                           editing the value. It is called only if the
     //!                           value has changed.
-    template<Identifier I>
-    InputBox(I&& id,
+    //! \throw std::invalid_argument if value is nullptr.
+    template<Identifier Id>
+    InputBox(Id&& id,
              T* value,
              std::function<void()> onEditFinished = {});
 
@@ -53,6 +59,7 @@ namespace gui2
     //!                           value has changed.
     //! \param[in] location The source location where the InputBox is
     //!                     constructed.
+    //! \throw std::invalid_argument if value is nullptr.
     InputBox(T* value,
              std::function<void()> onEditFinished = {},
              std::source_location location = std::source_location::current());
@@ -91,10 +98,73 @@ namespace gui2
     Actions actions_ = Actions::None;
   };
 
+  //! \brief A NumericInputBox is a specialized InputBox that supports numeric
+  //!        values (int, float, double) and provides additional features such
+  //!        as step values for incrementing or decrementing the value.
+  template<typename T>
+  class NumericInputBox : public InputBox<T>
+  {
+    static_assert(std::same_as<T, int> ||
+                  std::same_as<T, float> ||
+                  std::same_as<T, double>,
+      "NumericInputBox supports int, float, and double values");
+
+  public:
+    //! \brief Inherit constructors from InputBox.
+    using InputBox<T>::InputBox;
+
+    //! \brief Constructs a NumericInputBox with the given identifier and value.
+    //! \param[in] id The identifier of the NumericInputBox. It must be unique
+    //!               within the application.
+    //! \param[in] value A pointer to the value edited by the NumericInputBox.
+    //!                  The NumericInputBox does not take ownership of the
+    //!                  value, and the caller must ensure it remains valid
+    //!                  while the widget is used.
+    //! \param[in] step The increment used when changing the value.
+    //! \param[in] stepFast The increment used for fast value changes.
+    //! \param[in] onEditFinished The callback to invoke when the user finishes
+    //!                           editing the value. It is called only if the
+    //!                           value has changed.
+    //! \throw std::invalid_argument if value is nullptr.
+    template<Identifier Id>
+    NumericInputBox(Id&& id,
+                    T* value, T step, T stepFast,
+                    std::function<void()> onEditFinished = {});
+
+    //! \brief Constructs a NumericInputBox with an identifier generated from
+    //!        its source location and a pointer to the value it edits.
+    //! \param[in] value A pointer to the value edited by the NumericInputBox.
+    //!                  The NumericInputBox does not take ownership of the
+    //!                  value, and the caller must ensure it remains valid
+    //!                  while the widget is used.
+    //! \param[in] step The increment used when changing the value.
+    //! \param[in] stepFast The increment used for fast value changes.
+    //! \param[in] onEditFinished The callback to invoke when the user finishes
+    //!                           editing the value. It is called only if the
+    //!                           value has changed.
+    //! \param[in] location The source location where the NumericInputBox is
+    //!                     constructed.
+    //! \throw std::invalid_argument if value is nullptr.
+    NumericInputBox(T* value, T step, T stepFast,
+                    std::function<void()> onEditFinished = {},
+                    std::source_location location = std::source_location::current());
+
+    //! \brief Returns the normal step value, if configured.
+    const std::optional<T>& getStep() const { return step_; }
+
+    //! \brief Returns the fast step value, if configured.
+    const std::optional<T>& getStepFast() const { return stepFast_; }
+
+  private:
+    std::optional<T> step_;
+    std::optional<T> stepFast_;
+  };
+
+  // Type aliases for common InputBox configurations
   using TextBox = InputBox<std::string>;
-  using IntBox = InputBox<int>;
-  using FloatBox = InputBox<float>;
-  using DoubleBox = InputBox<double>;
+  using IntBox = NumericInputBox<int>;
+  using FloatBox = NumericInputBox<float>;
+  using DoubleBox = NumericInputBox<double>;
 
 } // namespace gui2
 
@@ -102,15 +172,20 @@ namespace gui2
 namespace gui2
 {
   template<typename T>
-  template<Identifier I>
-  InputBox<T>::InputBox(I&& id,
+  template<Identifier Id>
+  InputBox<T>::InputBox(Id&& id,
                         T* value,
                         std::function<void()> onEditFinished)
     : value_{value}
     , id_{id.getValueStr()}
     , onEditFinished_{std::move(onEditFinished)}
   {
-    if constexpr (IdentifierWithName<std::remove_cvref_t<I>>)
+    if (value == nullptr)
+    {
+      throw std::invalid_argument{"InputBox value pointer cannot be nullptr"};
+    }
+
+    if constexpr (IdentifierWithName<std::remove_cvref_t<Id>>)
     {
       name_ = id.getName();
     }
@@ -124,7 +199,39 @@ namespace gui2
     : value_{value}
     , onEditFinished_{std::move(onEditFinished)}
   {
+    if (value == nullptr)
+    {
+      throw std::invalid_argument{"InputBox value pointer cannot be nullptr"};
+    }
+
     LocationId id{std::move(location)};
     id_ = id.getValueStr();
+  }
+
+  template<typename T>
+  template<Identifier Id>
+  NumericInputBox<T>::NumericInputBox(
+    Id&& id,
+    T* value,
+    T step,
+    T stepFast,
+    std::function<void()> onEditFinished)
+    : InputBox<T>{std::forward<Id>(id), value, std::move(onEditFinished)}
+    , step_{step}
+    , stepFast_{stepFast}
+  {
+  }
+
+  template<typename T>
+  inline NumericInputBox<T>::NumericInputBox(
+    T* value,
+    T step,
+    T stepFast,
+    std::function<void()> onEditFinished,
+    std::source_location location)
+    : InputBox<T>{value, std::move(onEditFinished), location}
+    , step_{step}
+    , stepFast_{stepFast}
+  {
   }
 }

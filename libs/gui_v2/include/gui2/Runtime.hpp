@@ -25,6 +25,7 @@ namespace gui2
   class CheckBox;
   class RadioButton;
   template<typename T> class InputBox;
+  template<typename T> class Slider;
   class ImageZoom;
   class Disabled;
   class Panel;
@@ -109,6 +110,9 @@ namespace gui2
     Rect display(InputBox<int>& inputBox, const Rect& rect) const;
     Rect display(InputBox<float>& inputBox, const Rect& rect) const;
     Rect display(InputBox<double>& inputBox, const Rect& rect) const;
+    Rect display(Slider<int>& slider, const Rect& rect) const;
+    Rect display(Slider<float>& slider, const Rect& rect) const;
+    Rect display(Slider<double>& slider, const Rect& rect) const;
     Rect display(ImageZoom& imageZoom, const Rect& rect) const;
 
     // Container items, they maybe have as children other items

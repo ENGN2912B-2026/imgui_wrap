@@ -12,6 +12,7 @@
 #include <gui2/CheckBox.hpp>
 #include <gui2/RadioButton.hpp>
 #include <gui2/InputBox.hpp>
+#include <gui2/Slider.hpp>
 #include <gui2/Disabled.hpp>
 #include <gui2/Panel.hpp>
 #include <gui2/ModalDialog.hpp>
@@ -344,25 +345,14 @@ namespace gui2
 
   namespace
   {
-    template<InputBoxValue T>
-    bool inputValue(const char* id, T* value)
+    template <typename T>
+    constexpr ImGuiDataType getImgGuiDataType()
     {
-      if constexpr (std::same_as<T, std::string>)
-      {
-        return ImGui::InputText(id, value);
-      }
-      else if constexpr (std::same_as<T, int>)
-      {
-        return ImGui::InputInt(id, value);
-      }
-      else if constexpr (std::same_as<T, float>)
-      {
-        return ImGui::InputFloat(id, value);
-      }
-      else
-      {
-        return ImGui::InputDouble(id, value);
-      }
+      if constexpr (std::same_as<T, int>) { return ImGuiDataType_S32; }
+      else if constexpr (std::same_as<T, float>) { return ImGuiDataType_Float; }
+      else if constexpr (std::same_as<T, double>) { return ImGuiDataType_Double; }
+      //else if constexpr (std::same_as<T, std::string>) { return ImGuiDataType_String; }
+      else { static_assert(false, "Unsupported value type"); }
     }
 
     template<InputBoxValue T>
@@ -374,25 +364,80 @@ namespace gui2
         ImGui::SetNextItemWidth(rect.getWidth());
       }
 
-      T placeholder{};
-      std::string id = "##" + inputBox.getId();
-      T* value = inputBox.getValuePtr()
-        ? inputBox.getValuePtr() : &placeholder;
-
       Actions actions = inputBox.takeActions();
       if (contains(actions, Actions::Focus))
       {
         ImGui::SetKeyboardFocusHere();
       }
 
+      T* value = inputBox.getValuePtr();
+      const std::string id = "##" + inputBox.getId();
+
+      // Disable live edit for InputBox widgets to ensure that the edit-finished
+      // callback is only called when the user finishes editing the value, rather
+      // than on every keystroke.
       ImGui::PushItemFlag(ImGuiItemFlags_LiveEditOnInput, false);
 
-      if (inputValue(id.c_str(), value))
-      {
-        inputBox.onEditFinished();
+      if constexpr (std::same_as<T, std::string>)
+      { // Use ImGui::InputText for string input boxes since it needs to be
+        // dynamically resized to match the entered  text.
+        if (ImGui::InputText(id.c_str(), value))
+        {
+          inputBox.onEditFinished();
+        }
+      }
+      else
+      { // Use ImGui::InputScalar for numeric input boxes
+        const T* step = nullptr;
+        const T* stepFast = nullptr;
+        if (auto* numericInputBox =
+              dynamic_cast<NumericInputBox<T>*>(&inputBox))
+        {
+          if (const auto& stepValue = numericInputBox->getStep())
+          {
+            step = &stepValue.value();
+          }
+          if (const auto& stepFastValue = numericInputBox->getStepFast())
+          {
+            stepFast = &stepFastValue.value();
+          }
+        }
+        //const std::string& format = inputBox.getFormat();
+        const std::string format;
+        const ImGuiDataType dataType = getImgGuiDataType<T>();
+        if (ImGui::InputScalar(id.c_str(), dataType, value, step, stepFast,
+                               format.empty() ? nullptr : format.c_str()))
+        {
+          inputBox.onEditFinished();
+        }
       }
 
       ImGui::PopItemFlag();
+
+      return getItemRect_();
+    }
+
+    template<SliderValue T>
+    Rect displaySlider(Slider<T>& slider, const Rect& rect)
+    {
+      ImGui::SetCursorScreenPos(rect.origin.to<float>());
+      if (rect.hasWidth())
+      {
+        ImGui::SetNextItemWidth(rect.getWidth());
+      }
+
+      T* value = slider.getValuePtr();
+      const T min = slider.getMin();
+      const T max = slider.getMax();
+      const std::string id = "##" + slider.getId();
+      const std::string& format = slider.getFormat();
+      const ImGuiDataType dataType = getImgGuiDataType<T>();
+
+      if (ImGui::SliderScalar(id.c_str(), dataType, value, &min, &max,
+                              format.empty() ? nullptr : format.c_str()))
+      {
+        slider.onEditFinished();
+      }
 
       return getItemRect_();
     }
@@ -417,6 +462,21 @@ namespace gui2
   Rect Runtime::display(InputBox<double>& inputBox, const Rect& rect) const
   {
     return displayInputBox(inputBox, rect);
+  }
+
+  Rect Runtime::display(Slider<int>& slider, const Rect& rect) const
+  {
+    return displaySlider(slider, rect);
+  }
+
+  Rect Runtime::display(Slider<float>& slider, const Rect& rect) const
+  {
+    return displaySlider(slider, rect);
+  }
+
+  Rect Runtime::display(Slider<double>& slider, const Rect& rect) const
+  {
+    return displaySlider(slider, rect);
   }
 
   Rect Runtime::display(ImageZoom& imageZoom, const Rect& rect) const

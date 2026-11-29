@@ -221,6 +221,7 @@ namespace gui2
       const Runtime& rt, const Rect& rect, const Vec2i& itemSpacing);
   };
 
+  // Type aliases for common layout configurations
   using HStack = Layout<Orientation::Horizontal, LayoutMode::Stack>;
   using VStack = Layout<Orientation::Vertical,   LayoutMode::Stack>;
   using HBox   = Layout<Orientation::Horizontal, LayoutMode::Box>;
