@@ -390,6 +390,7 @@ namespace gui2
       { // Use ImGui::InputScalar for numeric input boxes
         const T* step = nullptr;
         const T* stepFast = nullptr;
+        std::string format;
         if (auto* numericInputBox =
               dynamic_cast<NumericInputBox<T>*>(&inputBox))
         {
@@ -401,9 +402,9 @@ namespace gui2
           {
             stepFast = &stepFastValue.value();
           }
+          format = numericInputBox->getFormat();
         }
-        //const std::string& format = inputBox.getFormat();
-        const std::string format;
+
         const ImGuiDataType dataType = getImgGuiDataType<T>();
         if (ImGui::InputScalar(id.c_str(), dataType, value, step, stepFast,
                                format.empty() ? nullptr : format.c_str()))

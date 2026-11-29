@@ -55,11 +55,11 @@ int main(int argc, char** argv)
     },
     gui2::FloatBox{
       &floatBoxValue, 0.1f, 1.0f,
-      [&] { std::println("FloatBox: {:.3f}", floatBoxValue); }
+      "%.1f", [&] { std::println("FloatBox: {:.1f}", floatBoxValue); }
     },
     gui2::DoubleBox{
       &doubleBoxValue, 0.25, 1.0,
-      [&] { std::println("DoubleBox: {:.6f}", doubleBoxValue); }
+      "%.3f", [&] { std::println("DoubleBox: {:.3f}", doubleBoxValue); }
     },
   });
 
