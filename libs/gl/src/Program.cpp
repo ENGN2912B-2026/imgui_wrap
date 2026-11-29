@@ -184,6 +184,17 @@ namespace gl
     glUniform4f(location, value[0], value[1], value[2], value[3]);
   }
 
+  void Program::setUniformMat4f(const char* name, const Mat4f& value) const
+  {
+    const int location{ glGetUniformLocation(getId(), name) };
+    glUniformMatrix4fv(
+      location,     // Location of the uniform variable
+      1,            // Number of matrices to set
+      GL_TRUE,      // Transpose the matrix (OpenGL expects column-major order)
+      value.data()  // Pointer to the first element of the matrix data
+    );
+  }
+
   Program::AutoUnbind Program::bindScoped() const
   {
     return AutoUnbind{ *this };

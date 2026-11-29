@@ -39,6 +39,13 @@ namespace gl
 
     void setRadius(float radius);
 
+    //! \brief Sets the position of the light source for lighting calculations.
+    //! \param[in] x The x-coordinate of the light source.
+    //! \param[in] y The y-coordinate of the light source.
+    //! \param[in] z The z-coordinate of the light source.
+    //! \note The light position is given relative to the sphere's center in
+    //!       local coordinates. The default light position is (1, 1, 1) which
+    //!       the front-right-top corner of the viewing volume.
     void setLightPosition(float x, float y, float z);
 
   private:

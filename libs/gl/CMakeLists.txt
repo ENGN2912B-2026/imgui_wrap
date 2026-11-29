@@ -16,7 +16,6 @@ target_sources(imgui_wrap_gl PRIVATE
   src/Texture.cpp
   src/Program.cpp
   src/Shader.cpp
-  src/Shape.cpp
   src/Circle.cpp
   src/Sphere.cpp
 )

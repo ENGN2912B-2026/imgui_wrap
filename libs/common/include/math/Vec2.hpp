@@ -15,6 +15,11 @@ namespace math
 
     using value_type = T;
 
+    constexpr static Vec2 constant(T value)
+    {
+      return {value, value};
+    }
+
     template <typename U>
     Vec2<U> cast() const
     {

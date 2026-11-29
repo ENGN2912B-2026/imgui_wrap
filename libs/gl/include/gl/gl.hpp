@@ -1,9 +1,10 @@
-//  Copyright (c) 2024 Daniel Moreno. All rights reserved.
+//  Copyright (c) 2024-2026 Daniel Moreno. All rights reserved.
 //
 
 #pragma once
 
 #include <math/Vec2.hpp>
+#include <math/Mat.hpp>
 
 #ifdef USE_GLAD
 # include <glad/gl.h>
@@ -15,6 +16,8 @@ namespace gl
 {
   using math::Vec2i;
   using math::Vec2f;
+
+  using math::Mat4f;
 
 } // namespace gl
 

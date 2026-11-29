@@ -5,6 +5,7 @@
 
 #include <gl/Shader.hpp>
 #include <gl/AutoUnbind.hpp>
+#include <math/Mat.hpp>
 
 #include <array>
 #include <vector>
@@ -160,6 +161,8 @@ namespace gl
     void setUniform2f(const char* name, const std::array<float,2>& value) const;
     void setUniform3f(const char* name, const std::array<float,3>& value) const;
     void setUniform4f(const char* name, const std::array<float,4>& value) const;
+
+    void setUniformMat4f(const char* name, const Mat4f& value) const;
 
     //! \brief Binds the program and returns an AutoUnbind object that will
     //!        automatically unbind the program when it goes out of scope.

@@ -1,4 +1,4 @@
-//  Copyright (c) 2024 Daniel Moreno. All rights reserved.
+//  Copyright (c) 2024-2026 Daniel Moreno. All rights reserved.
 //
 
 #include <gl/Circle.hpp>
@@ -44,11 +44,12 @@ namespace gl
         vertexShader =
           "#version 140\n"
           "attribute vec2 aPos;\n"
+          "uniform mat4 uMVP;\n"
           "uniform vec3 uCenter;\n"
           "uniform float uRadius;\n"
           "void main()\n"
           "{\n"
-          "  gl_Position = vec4(vec3(aPos * uRadius, 0.0) + uCenter, 1.0);\n"
+          "  gl_Position = uMVP * vec4(vec3(aPos * uRadius, 0.0) + uCenter, 1.0);\n"
           "}\n"
           ;
         fragmentShader =
@@ -65,11 +66,12 @@ namespace gl
         vertexShader =
           "#version 150\n"
           "in vec2 aPos;\n"
+          "uniform mat4 uMVP;\n"
           "uniform vec3 uCenter;\n"
           "uniform float uRadius;\n"
           "void main()\n"
           "{\n"
-          "  gl_Position = vec4(vec3(aPos * uRadius, 0.0) + uCenter, 1.0);\n"
+          "  gl_Position = uMVP * vec4(vec3(aPos * uRadius, 0.0) + uCenter, 1.0);\n"
           "}\n"
           ;
         fragmentShader =
@@ -138,6 +140,7 @@ namespace gl
     program_->use();
 
     // Set the uniforms
+    program_->setUniformMat4f("uMVP", getModelView());
     program_->setUniform3f("uCenter", center_);
     program_->setUniform1f("uRadius", radius_);
     program_->setUniform4f("uColor", color_);

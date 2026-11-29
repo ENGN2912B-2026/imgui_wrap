@@ -74,7 +74,7 @@ private:
   timer::Timer timer_;
   float angle_ = 0.0f;
 
-  void configureViewport_(int x1, int y1, int x2, int y2)
+  void configureViewport_(int u1, int v1, int u2, int v2)
   {
     assert(frameBuffer_.isInitialized());
 
@@ -85,7 +85,7 @@ private:
     glLoadIdentity();
 
     //set the projection transformation
-    glOrtho(x1, x2, y2, y1, -1, 1); // flip y-axis to match GUI coordinates
+    glOrtho(u1, u2, v2, v1, -1, 1); // flip y-axis to match GUI coordinates
     glMatrixMode(GL_MODELVIEW);
     glLoadIdentity();
   }

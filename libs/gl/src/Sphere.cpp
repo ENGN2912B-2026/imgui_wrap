@@ -1,4 +1,4 @@
-//  Copyright (c) 2024-2025 Daniel Moreno. All rights reserved.
+//  Copyright (c) 2024-2026 Daniel Moreno. All rights reserved.
 //
 
 #include <gl/Sphere.hpp>
@@ -20,7 +20,7 @@ namespace gl
     , color_{ 1.0f, 0.0f, 0.0f, 1.0f }
     , center_{ 0.0f, 0.0f, 0.0f }
     , radius_{ 1.0f }
-    , lightPosition_{ -1.0f, 1.0f, -1.0f }
+    , lightPosition_{ 1.0f, 1.0f, 1.0f }
   {
 
   }
@@ -50,6 +50,7 @@ namespace gl
           "varying vec3 vFragPos;\n"
           "varying vec3 vNormal;\n"
           "\n"
+          "uniform mat4 uMVP;\n"
           "uniform vec3 uCenter;\n"
           "uniform float uRadius;\n"
           "\n"
@@ -57,7 +58,7 @@ namespace gl
           "{\n"
           "  vFragPos = aPos * uRadius;\n"
           "  vNormal = normalize(aPos);\n"
-          "  gl_Position = vec4(vFragPos + uCenter, 1.0);\n"
+          "  gl_Position = uMVP * vec4(vFragPos + uCenter, 1.0);\n"
           "}\n"
           ;
         fragmentShader =
@@ -104,6 +105,7 @@ namespace gl
           "out vec3 vFragPos;\n"
           "out vec3 vNormal;\n"
           "\n"
+          "uniform mat4 uMVP;\n"
           "uniform vec3 uCenter;\n"
           "uniform float uRadius;\n"
           "\n"
@@ -111,7 +113,7 @@ namespace gl
           "{\n"
           "  vFragPos = aPos * uRadius;\n"
           "  vNormal = normalize(aPos);\n"
-          "  gl_Position = vec4(vFragPos + uCenter, 1.0);\n"
+          "  gl_Position = uMVP * vec4(vFragPos + uCenter, 1.0);\n"
           "}\n"
           ;
         fragmentShader =
@@ -207,6 +209,9 @@ namespace gl
     program_->use();
 
     // Set the uniforms ---------------------------------------------
+
+    // Projection-View-Model matrix
+    program_->setUniformMat4f("uMVP", getModelView());
 
     // Object attributes
     program_->setUniform3f("uCenter", center_);
