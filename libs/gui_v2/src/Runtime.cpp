@@ -352,7 +352,7 @@ namespace gui2
       else if constexpr (std::same_as<T, float>) { return ImGuiDataType_Float; }
       else if constexpr (std::same_as<T, double>) { return ImGuiDataType_Double; }
       //else if constexpr (std::same_as<T, std::string>) { return ImGuiDataType_String; }
-      else { static_assert(false, "Unsupported value type"); }
+      else { static_assert(!std::same_as<T, T>, "Unsupported value type"); }
     }
 
     template<InputBoxValue T>

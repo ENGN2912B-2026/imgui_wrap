@@ -19,7 +19,7 @@ namespace math
     constexpr static size_t rows = Rows;
     constexpr static size_t cols = Cols;
 
-    Mat(std::array<T, Rows * Cols> data= {}) : data_{ std::move(data) } {}
+    constexpr Mat(std::array<T, Rows * Cols> data= {}) : data_{ std::move(data) } {}
 
     static Mat identity()
     {
